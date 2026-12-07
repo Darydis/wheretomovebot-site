@@ -3,6 +3,23 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script>
+    // Visitors without Russian in their browser languages get the English page.
+    // A choice made in the language switcher (?lang=ru link, site.js) wins; crawlers stay here.
+    (function () {
+      var match = /[?&]lang=(ru|en)(&|$)/.exec(location.search)
+      var chosen = match && match[1]
+      try {
+        if (chosen) localStorage.setItem('wtm_lang', chosen)
+        else chosen = localStorage.getItem('wtm_lang')
+      } catch (e) { /* the ?lang=ru link still keeps a choice without storage */ }
+      var languages = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || '']
+      var english = chosen ? chosen === 'en'
+        : !/bot|crawl|spider/i.test(navigator.userAgent) && !languages.some(function (l) { return /^ru/i.test(l) })
+      if (english) location.replace('/en/' + location.search + location.hash)
+    })()
+  </script>
+  <link rel="preconnect" href="https://app.wheretomovebot.com:8443">
   <title>WhereToMove — бесплатный подбор городов для переезда</title>
   <meta name="description" content="Пройди анкету на сайте и получи до 10 городов под свой бюджет, климат и привычки. Сравни варианты и узнай, почему они подходят.">
   <meta name="theme-color" content="#f7f2e8">
@@ -15,7 +32,7 @@
   <link rel="preload" href="/assets/product-cities.webp" as="image" type="image/webp">
   <link rel="stylesheet" href="/styles.css?v=20261127-language">
   <script>document.documentElement.classList.add('js')</script>
-  <script src="/site.js?v=20261127-language" defer></script>
+  <script src="/site.js?v=20261207-lang" defer></script>
   <link rel="canonical" href="https://wheretomovebot.com/">
   <link rel="alternate" hreflang="ru" href="https://wheretomovebot.com/">
   <link rel="alternate" hreflang="en" href="https://wheretomovebot.com/en/">
@@ -33,7 +50,7 @@
       </a>
       <nav class="desktop-nav" aria-label="Разделы страницы">
         <a href="#benefits">Что получишь</a>
-        <a href="#demo">Пример результата</a>
+        <a data-live-sample href="/anketa/?lang=ru#shared=xZthIaDD8digWPx_">Пример результата</a>
         <a href="#price">Что входит</a>
       </nav>
       <nav class="site-language" aria-label="Язык сайта">
@@ -53,7 +70,7 @@
           <p class="hero-lead">Ответь на вопросы прямо на сайте — сервис сравнит 46&nbsp;624 места по бюджету, климату и привычкам и объяснит компромиссы.</p>
           <div class="hero-actions">
             <a class="button button-primary" data-cta="hero" href="/anketa/?lang=ru">Пройти анкету <span aria-hidden="true">→</span></a>
-            <a class="button button-ghost" href="#demo">Посмотреть пример</a>
+            <a class="button button-ghost" data-live-sample href="/anketa/?lang=ru#shared=xZthIaDD8digWPx_">Посмотреть пример</a>
           </div>
           <p class="hero-alt">Удобнее в Telegram? <a href="https://t.me/wheretomove_bot">Открыть бота</a>.</p>
           <div class="mobile-inline-proof">

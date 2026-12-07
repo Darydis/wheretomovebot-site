@@ -100,6 +100,20 @@
     }))
   })
 
+  // The root page reads this choice before rendering and stops sending the visitor by browser language.
+  document.querySelectorAll('.site-language a[hreflang]').forEach((link) => {
+    link.addEventListener('click', () => storage.set('wtm_lang', link.hreflang))
+  })
+
+  // Shared shortlists expire after 14 days on the server: fall back to the static demo instead of a dead link.
+  const liveSamples = [...document.querySelectorAll('[data-live-sample]')]
+  const sharedId = liveSamples[0] && new URLSearchParams(new URL(liveSamples[0].href).hash.slice(1)).get('shared')
+  if (sharedId) {
+    fetch(`${new URL(ANALYTICS_ENDPOINT, location.href).origin}/api/shared/${encodeURIComponent(sharedId)}`)
+      .then((response) => { if (response.status === 404) liveSamples.forEach((link) => { link.href = '#demo' }) })
+      .catch(() => {})
+  }
+
   const featureDetails = document.querySelector('.feature-details')
   featureDetails?.addEventListener('toggle', () => {
     if (featureDetails.open) track('landing_demo', { mode: 'offer', tab: 'all_features' })
