@@ -8,6 +8,7 @@
   <meta name="theme-color" content="#fbfaf6">
   <title>Анкета — WhereToMove</title>
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://app.wheretomovebot.com:8443">
   <style>
     html, body { width: 100%; height: 100%; margin: 0; background: #fbfaf6; }
     iframe { display: block; width: 100%; height: 100vh; height: 100dvh; border: 0; }
@@ -38,7 +39,20 @@
       const sharedId = new URLSearchParams(pageUrl.hash.slice(1)).get('shared')
       isShared = !!sharedId && /^[A-Za-z0-9_-]{1,128}$/.test(sharedId)
       const appUrl = new URL(appOrigin)
+      // Приглашение в подбор вдвоем из браузера: одноразовый токен из 32 URL-safe символов.
+      const pair = new URLSearchParams(pageUrl.hash.slice(1)).get('pair')
       if (isShared) appUrl.searchParams.set('shared', sharedId)
+      else if (pair && /^[A-Za-z0-9_-]{32}$/.test(pair)) appUrl.searchParams.set('pair', pair)
+      else if (pageUrl.searchParams.get('view') === 'pair') appUrl.searchParams.set('pair', '1')
+      else if (pageUrl.searchParams.get('view') === 'pro') {
+        // Return from the card payment page: open the report's PRO screen and keep checking the order.
+        appUrl.searchParams.set('view', 'pro')
+        const order = pageUrl.searchParams.get('pro_order') || ''
+        if (/^[A-Za-z0-9_-]{1,80}$/.test(order)) appUrl.searchParams.set('pro_order', order)
+        // Forward once: a reload must not revive this order over a newer one.
+        pageUrl.searchParams.delete('pro_order'); pageUrl.searchParams.delete('view')
+        history.replaceState(history.state, '', pageUrl)
+      }
       else appUrl.searchParams.set('view', 'survey')
       if (knownLanguage(language)) appUrl.searchParams.set('lang', language)
       displayLanguage(language === 'en' ? 'en' : 'ru')
@@ -47,6 +61,16 @@
 
     addEventListener('message', event => {
       if (event.origin !== appOrigin || event.source !== frame.contentWindow) return
+      if (event.data?.type === 'wheretomove:pair-accepted') {
+        const pageUrl = new URL(location.href)
+        const fragment = new URLSearchParams(pageUrl.hash.slice(1))
+        if (!/^[A-Za-z0-9_-]{32}$/.test(event.data.token) || fragment.get('pair') !== event.data.token) return
+        fragment.delete('pair')
+        pageUrl.hash = fragment.toString()
+        pageUrl.searchParams.set('view', 'pair')
+        history.replaceState(history.state, '', pageUrl)
+        return
+      }
       if (event.data?.type !== 'wheretomove:language' || !knownLanguage(event.data.language)) return
       displayLanguage(event.data.language)
       const pageUrl = new URL(location.href)
